@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>KRL Reminder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0F12;
+    --surface: #15181C;
+    --surface2: #1C2027;
+    --border: #252830;
+    --border2: #2F3340;
+    --text: #EAE8E3;
+    --muted: #5A5F6B;
+    --accent: #FF5A1F;
+    --accent2: #FF8C5A;
+    --green: #1DBA70;
+    --green2: #14E87A;
+    --yellow: #F5C842;
+    --r: 14px;
+    --rs: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 40px;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    width: 100%;
+    max-width: 480px;
+    padding: 28px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: var(--rs);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; }
+  .logo-text { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+  .header-badge {
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--muted); padding: 4px 10px; border-radius: 20px;
+    letter-spacing: 0.06em;
+  }
+
+  /* MAIN CARD */
+  .main {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* STATION SELECTOR */
+  .section-label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .station-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-wrap svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--muted); }
+  .search-wrap input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+
+  .station-list {
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+  }
+  .station-list.open { display: block; }
+  .station-list::-webkit-scrollbar { width: 3px; }
+  .station-list::-webkit-scrollbar-track { background: transparent; }
+  .station-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .station-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+  .station-item:last-child { border-bottom: none; }
+  .station-item:hover { background: var(--surface2); }
+  .station-item.selected { background: rgba(255,90,31,0.08); }
+  .station-name { font-size: 13px; font-weight: 500; }
+  .station-line {
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    padding: 2px 8px; border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+
+  /* SELECTED DESTINATION */
+  .dest-display {
+    padding: 16px;
+    display: none;
+    align-items: center;
+    gap: 14px;
+  }
+  .dest-display.visible { display: flex; }
+  .dest-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(255,90,31,0.2);
+  }
+  .dest-info { flex: 1; }
+  .dest-name { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .dest-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .change-btn {
+    font-size: 11px; color: var(--accent);
+    background: none; border: none; cursor: pointer;
+    font-family: 'Sora', sans-serif; padding: 4px 0;
+    font-weight: 500;
+  }
+
+  /* RADAR RING */
+  .radar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 28px 0 20px;
+    position: relative;
+  }
+
+  .radar-outer {
+    position: relative;
+    width: 200px; height: 200px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    transition: border-color 0.5s, transform 0.5s;
+  }
+  .ring-1 { width: 200px; height: 200px; }
+  .ring-2 { width: 160px; height: 160px; }
+  .ring-3 { width: 120px; height: 120px; }
+  .ring-4 { width: 80px; height: 80px; }
+
+  .radar-center {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .radar-center svg { width: 22px; height: 22px; color: var(--muted); transition: color 0.3s; }
+
+  .radar-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    transition: all 0.5s;
+    pointer-events: none;
+  }
+
+  /* pulse animation */
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  .ring-pulse {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    opacity: 0;
+    width: 56px; height: 56px;
+    pointer-events: none;
+  }
+  .active .ring-pulse {
+    animation: pulse-ring 1.5s ease-out infinite;
+  }
+
+  /* DISTANCE INFO */
+  .dist-info {
+    text-align: center;
+    margin-top: 4px;
+  }
+  .dist-number {
+    font-size: 42px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -2px;
+    line-height: 1;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+  .dist-number.near { color: var(--yellow); }
+  .dist-number.alarm { color: var(--accent); }
+  .dist-unit {
+    font-size: 13px; color: var(--muted); margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.06em;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .status-dot.tracking { background: var(--green); box-shadow: 0 0 0 2px rgba(29,186,112,0.25); }
+  .status-dot.near { background: var(--yellow); box-shadow: 0 0 0 2px rgba(245,200,66,0.25); }
+  .status-dot.alarm { background: var(--accent); box-shadow: 0 0 0 2px rgba(255,90,31,0.25); }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .status-dot.alarm { animation: blink 0.6s ease-in-out infinite; }
+
+  .status-text { font-size: 13px; flex: 1; }
+  .status-text b { font-weight: 600; }
+  .status-acc { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* THRESHOLD */
+  .threshold-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+  }
+  .threshold-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .threshold-val {
+    font-size: 13px; font-family: 'JetBrains Mono', monospace;
+    color: var(--accent); font-weight: 700;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 4px;
+    border-radius: 2px;
+    background: var(--border2);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(255,90,31,0.2);
+  }
+  .threshold-labels {
+    display: flex; justify-content: space-between;
+    margin-top: 8px;
+    font-size: 10px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* MAIN BUTTON */
+  .start-btn {
+    width: 100%;
+    padding: 17px;
+    border-radius: var(--r);
+    border: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .start-btn.idle {
+    background: var(--accent);
+    color: #fff;
+  }
+  .start-btn.idle:hover { background: #FF4500; }
+  .start-btn.running {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+  }
+  .start-btn.running:hover { border-color: var(--border2); background: var(--surface); }
+  .start-btn svg { width: 16px; height: 16px; }
+
+  /* ALARM OVERLAY */
+  .alarm-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,90,31,0.08);
+    backdrop-filter: blur(2px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 100;
+  }
+  .alarm-overlay.show { display: flex; }
+  @keyframes alarm-fade {
+    0%,100% { background: rgba(255,90,31,0.08); }
+    50% { background: rgba(255,90,31,0.18); }
+  }
+  .alarm-overlay.show { animation: alarm-fade 0.8s ease-in-out infinite; }
+
+  .alarm-card {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 20px;
+    padding: 36px 40px;
+    text-align: center;
+    max-width: 320px;
+    width: 90%;
+  }
+  .alarm-icon {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(255,90,31,0.15);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .alarm-icon svg { width: 36px; height: 36px; color: var(--accent); }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-10deg)} 40%{transform:rotate(10deg)} 60%{transform:rotate(-8deg)} 80%{transform:rotate(8deg)} }
+  .alarm-overlay.show .alarm-icon svg { animation: shake 0.5s ease-in-out infinite; }
+
+  .alarm-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .alarm-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .alarm-station { font-size: 17px; font-weight: 700; color: var(--accent); margin: 12px 0; }
+  .dismiss-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .dismiss-btn:hover { background: #FF4500; }
+
+  /* DEMO MODE */
+  .demo-banner {
+    background: rgba(245,200,66,0.08);
+    border: 1px solid rgba(245,200,66,0.2);
+    border-radius: var(--rs);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--yellow);
+  }
+  .demo-banner svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* COORDS DEBUG */
+  .coords-bar {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .coord-chip {
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">KRL Reminder</div>
+      <div class="logo-sub">Jabodetabek</div>
+    </div>
+  </div>
+  <div class="header-badge" id="gps-badge">GPS: OFF</div>
+</header>
+
+<div class="main">
+
+  <!-- DESTINATION -->
+  <div>
+    <div class="section-label">Stasiun Tujuan</div>
+    <div class="station-card">
+      <!-- selected display -->
+      <div class="dest-display" id="dest-display">
+        <div class="dest-dot"></div>
+        <div class="dest-info">
+          <div class="dest-name" id="dest-name">—</div>
+          <div class="dest-sub" id="dest-sub">Pilih tujuan untuk memulai</div>
+        </div>
+        <button class="change-btn" id="change-btn">Ganti</button>
+      </div>
+      <!-- search -->
+      <div class="search-wrap" id="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Cari stasiun..." autocomplete="off" autocorrect="off">
+      </div>
+      <div class="station-list" id="station-list"></div>
+    </div>
+  </div>
+
+  <!-- RADAR -->
+  <div class="radar-wrap" id="radar-wrap">
+    <div class="radar-outer">
+      <div class="ring ring-1" id="ring1"></div>
+      <div class="ring ring-2" id="ring2"></div>
+      <div class="ring ring-3" id="ring3"></div>
+      <div class="ring ring-4" id="ring4"></div>
+      <div class="ring-pulse" id="ring-pulse"></div>
+      <div class="radar-center" id="radar-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.5"/>
+        </svg>
+      </div>
+      <!-- dest dot on radar -->
+      <div class="radar-dot" id="radar-dot" style="display:none"></div>
+    </div>
+    <div class="dist-info">
+      <div class="dist-number" id="dist-number">—</div>
+      <div class="dist-unit" id="dist-unit">pilih tujuan</div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <div class="status-text" id="status-text">Belum ada tujuan dipilih</div>
+    <div class="status-acc" id="status-acc"></div>
+  </div>
+
+  <!-- THRESHOLD -->
+  <div class="threshold-card">
+    <div class="threshold-row">
+      <div>
+        <div class="section-label" style="margin:0">Jarak Alarm</div>
+      </div>
+      <div class="threshold-val" id="thresh-label">1.5 km</div>
+    </div>
+    <input type="range" id="thresh-slider" min="0.5" max="5" step="0.5" value="1.5">
+    <div class="threshold-labels"><span>0.5 km</span><span>5 km</span></div>
+  </div>
+
+  <!-- START BUTTON -->
+  <button class="start-btn idle" id="start-btn" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>
+    </svg>
+    Pilih stasiun dulu
+  </button>
+
+  <!-- DEMO BANNER -->
+  <div class="demo-banner" id="demo-banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+    </svg>
+    <span>GPS dibutuhkan. Buka di browser HP dan izinkan akses lokasi.</span>
+  </div>
+
+  <!-- COORDS -->
+  <div class="coords-bar" id="coords-bar" style="display:none">
+    <div class="coord-chip" id="chip-lat">lat: —</div>
+    <div class="coord-chip" id="chip-lng">lng: —</div>
+    <div class="coord-chip" id="chip-acc">acc: —</div>
+  </div>
+
+</div>
+
+<!-- ALARM OVERLAY -->
+<div class="alarm-overlay" id="alarm-overlay">
+  <div class="alarm-card">
+    <div class="alarm-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+    </div>
+    <div class="alarm-title">Hampir Sampai!</div>
+    <div class="alarm-station" id="alarm-station-name">—</div>
+    <div class="alarm-sub">Kamu sudah dekat dengan tujuan.<br>Bersiaplah untuk turun.</div>
+    <button class="dismiss-btn" id="dismiss-btn">Oke, Siap Turun!</button>
+  </div>
+</div>
+
+<script>
+const STATIONS = [
+  { name: 'Rumah adik', line: 'Cisarua', lat: -6.6849, lng: 106.9359 },
+  { name: 'Rumah aldo', line: 'Ciherang', lat: -6.6938, lng: 106.8403 },
+  { name: 'Pasar Cikereteg', line: 'Cikereteg', lat: -6.6910, lng: 106.8455 },
+  { name: 'Jakarta Kota', line: 'Bogor', lat: -6.1375, lng: 106.8133 },
+  { name: 'Jayakarta', line: 'Bogor', lat: -6.1372, lng: 106.8175 },
+  { name: 'Mangga Besar', line: 'Bogor', lat: -6.1456, lng: 106.8211 },
+  { name: 'Sawah Besar', line: 'Bogor', lat: -6.1503, lng: 106.8256 },
+  { name: 'Juanda', line: 'Bogor', lat: -6.1672, lng: 106.8300 },
+  { name: 'Gondangdia', line: 'Bogor', lat: -6.1933, lng: 106.8381 },
+  { name: 'Cikini', line: 'Bogor', lat: -6.2000, lng: 106.8442 },
+  { name: 'Manggarai', line: 'Bogor/Bekasi', lat: -6.2097, lng: 106.8503 },
+  { name: 'Tebet', line: 'Bogor', lat: -6.2256, lng: 106.8602 },
+  { name: 'Cawang', line: 'Bogor', lat: -6.2453, lng: 106.8646 },
+  { name: 'Duren Kalibata', line: 'Bogor', lat: -6.2655, lng: 106.8492 },
+  { name: 'Pasar Minggu', line: 'Bogor', lat: -6.2909, lng: 106.8413 },
+  { name: 'Pasar Minggu Baru', line: 'Bogor', lat: -6.2975, lng: 106.8408 },
+  { name: 'Tanjung Barat', line: 'Bogor', lat: -6.3086, lng: 106.8355 },
+  { name: 'Lenteng Agung', line: 'Bogor', lat: -6.3206, lng: 106.8278 },
+  { name: 'Universitas Pancasila', line: 'Bogor', lat: -6.3316, lng: 106.8264 },
+  { name: 'Universitas Indonesia', line: 'Bogor', lat: -6.3413, lng: 106.8297 },
+  { name: 'Pondok Cina', line: 'Bogor', lat: -6.3597, lng: 106.8325 },
+  { name: 'Depok Baru', line: 'Bogor', lat: -6.3782, lng: 106.8267 },
+  { name: 'Depok', line: 'Bogor', lat: -6.4025, lng: 106.8219 },
+  { name: 'Citayam', line: 'Bogor', lat: -6.4527, lng: 106.8256 },
+  { name: 'Bojong Gede', line: 'Bogor', lat: -6.4822, lng: 106.8106 },
+  { name: 'Cilebut', line: 'Bogor', lat: -6.5191, lng: 106.8105 },
+  { name: 'Bogor', line: 'Bogor', lat: -6.5934, lng: 106.7949 },
+  { name: 'Tanah Abang', line: 'Tanah Abang', lat: -6.1872, lng: 106.8092 },
+  { name: 'Palmerah', line: 'Tanah Abang', lat: -6.2008, lng: 106.7975 },
+  { name: 'Kebayoran', line: 'Tanah Abang', lat: -6.2356, lng: 106.7883 },
+  { name: 'Pondok Ranji', line: 'Tanah Abang', lat: -6.2658, lng: 106.7669 },
+  { name: 'Jurangmangu', line: 'Tanah Abang', lat: -6.2858, lng: 106.7394 },
+  { name: 'Sudimara', line: 'Tanah Abang', lat: -6.3031, lng: 106.7183 },
+  { name: 'Rawa Buntu', line: 'Tanah Abang', lat: -6.3244, lng: 106.7036 },
+  { name: 'Serpong', line: 'Tanah Abang', lat: -6.3556, lng: 106.6897 },
+  { name: 'Cisauk', line: 'Tanah Abang', lat: -6.3617, lng: 106.6656 },
+  { name: 'Cicayur', line: 'Tanah Abang', lat: -6.3728, lng: 106.6347 },
+  { name: 'Parung Panjang', line: 'Tanah Abang', lat: -6.3500, lng: 106.5614 },
+  { name: 'Maja', line: 'Tanah Abang', lat: -6.4028, lng: 106.4503 },
+  { name: 'Rangkasbitung', line: 'Tanah Abang', lat: -6.3592, lng: 106.2606 },
+  { name: 'Bekasi', line: 'Bekasi', lat: -6.2359, lng: 107.0000 },
+  { name: 'Kranji', line: 'Bekasi', lat: -6.2289, lng: 106.9817 },
+  { name: 'Cakung', line: 'Bekasi', lat: -6.2158, lng: 106.9508 },
+  { name: 'Klender Baru', line: 'Bekasi', lat: -6.2108, lng: 106.9311 },
+  { name: 'Buaran', line: 'Bekasi', lat: -6.2108, lng: 106.9244 },
+  { name: 'Klender', line: 'Bekasi', lat: -6.2072, lng: 106.9089 },
+  { name: 'Jatinegara', line: 'Bekasi', lat: -6.2150, lng: 106.8700 },
+  { name: 'Pondok Jati', line: 'Bekasi', lat: -6.2158, lng: 106.8633 },
+  { name: 'Cipinang', line: 'Bekasi', lat: -6.2175, lng: 106.8900 },
+  { name: 'Duri', line: 'Serpong', lat: -6.1675, lng: 106.7850 },
+  { name: 'Angke', line: 'Serpong', lat: -6.1583, lng: 106.8003 },
+  { name: 'Kampung Bandan', line: 'Serpong', lat: -6.1381, lng: 106.8178 },
+  { name: 'Tanjung Priok', line: 'Tanjung Priok', lat: -6.1081, lng: 106.8733 },
+  { name: 'Ancol', line: 'Tanjung Priok', lat: -6.1289, lng: 106.8633 },
+  { name: 'Rajawali', line: 'Tanjung Priok', lat: -6.1339, lng: 106.8503 },
+  { name: 'Kemayoran', line: 'Tanjung Priok', lat: -6.1631, lng: 106.8503 },
+  { name: 'Pasar Senen', line: 'Tanjung Priok', lat: -6.1778, lng: 106.8461 },
+  { name: 'Gang Sentiong', line: 'Tanjung Priok', lat: -6.1889, lng: 106.8511 },
+  { name: 'Kramat', line: 'Tanjung Priok', lat: -6.1972, lng: 106.8561 },
+  { name: 'Pondok Jati', line: 'Tanjung Priok', lat: -6.2056, lng: 106.8617 },
+];
+
+let selectedStation = null;
+let watchId = null;
+let isTracking = false;
+let alarmFired = false;
+let threshold = 1.5;
+let audioCtx = null;
+
+const searchInput = document.getElementById('search-input');
+const stationList = document.getElementById('station-list');
+const destDisplay = document.getElementById('dest-display');
+const searchWrap = document.getElementById('search-wrap');
+const destName = document.getElementById('dest-name');
+const destSub = document.getElementById('dest-sub');
+const changeBtn = document.getElementById('change-btn');
+const startBtn = document.getElementById('start-btn');
+const statusDot = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+const statusAcc = document.getElementById('status-acc');
+const distNumber = document.getElementById('dist-number');
+const distUnit = document.getElementById('dist-unit');
+const threshSlider = document.getElementById('thresh-slider');
+const threshLabel = document.getElementById('thresh-label');
+const alarmOverlay = document.getElementById('alarm-overlay');
+const alarmStationName = document.getElementById('alarm-station-name');
+const dismissBtn = document.getElementById('dismiss-btn');
+const gpsBadge = document.getElementById('gps-badge');
+const coordsBar = document.getElementById('coords-bar');
+const chipLat = document.getElementById('chip-lat');
+const chipLng = document.getElementById('chip-lng');
+const chipAcc = document.getElementById('chip-acc');
+const radarCenter = document.getElementById('radar-center');
+const radarDot = document.getElementById('radar-dot');
+const ringPulse = document.getElementById('ring-pulse');
+const radarWrap = document.getElementById('radar-wrap');
+
+function renderList(q) {
+  const filtered = q
+    ? STATIONS.filter(s => s.name.toLowerCase().includes(q.toLowerCase()) || s.line.toLowerCase().includes(q.toLowerCase()))
+    : STATIONS;
+  stationList.innerHTML = filtered.map((s, i) =>
+    `<div class="station-item${selectedStation && selectedStation.name === s.name ? ' selected' : ''}" data-i="${STATIONS.indexOf(s)}">
+      <span class="station-name">${s.name}</span>
+      <span class="station-line">${s.line}</span>
+    </div>`
+  ).join('');
+  stationList.querySelectorAll('.station-item').forEach(el => {
+    el.addEventListener('click', () => selectStation(STATIONS[+el.dataset.i]));
+  });
+}
+
+searchInput.addEventListener('input', () => {
+  renderList(searchInput.value);
+  stationList.classList.add('open');
+});
+searchInput.addEventListener('focus', () => {
+  renderList(searchInput.value);
+  stationList.classList.add('open');
+});
+
+function selectStation(s) {
+  selectedStation = s;
+  destName.textContent = s.name;
+  destSub.textContent = `Jalur ${s.line}`;
+  destDisplay.classList.add('visible');
+  searchWrap.style.display = 'none';
+  stationList.classList.remove('open');
+  alarmStationName.textContent = s.name;
+  startBtn.disabled = false;
+  startBtn.querySelector('svg').innerHTML = '<polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>';
+  startBtn.childNodes[2] && (startBtn.childNodes[2].textContent = '');
+  startBtn.textContent = '';
+  startBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg> Mulai Pantau`;
+  startBtn.className = 'start-btn idle';
+  alarmFired = false;
+  distNumber.textContent = '—';
+  distUnit.textContent = 'mulai pantau untuk cek jarak';
+  distNumber.className = 'dist-number';
+  resetRadar();
+}
+
+changeBtn.addEventListener('click', () => {
+  if (isTracking) stopTracking();
+  destDisplay.classList.remove('visible');
+  searchWrap.style.display = 'flex';
+  searchInput.value = '';
+  renderList('');
+  stationList.classList.add('open');
+  searchInput.focus();
+  startBtn.disabled = true;
+  startBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg> Pilih stasiun dulu`;
+});
+
+threshSlider.addEventListener('input', () => {
+  threshold = parseFloat(threshSlider.value);
+  threshLabel.textContent = threshold.toFixed(1) + ' km';
+});
+
+startBtn.addEventListener('click', () => {
+  if (!selectedStation) return;
+  if (isTracking) { stopTracking(); return; }
+  startTracking();
+});
+
+dismissBtn.addEventListener('click', () => {
+  alarmOverlay.classList.remove('show');
+  alarmFired = true;
+  stopBeep();
+});
+
+function startTracking() {
+  if (!navigator.geolocation) {
+    statusText.textContent = 'Browser tidak mendukung GPS.';
+    return;
+  }
+  isTracking = true;
+  alarmFired = false;
+  startBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/></svg> Stop`;
+  startBtn.className = 'start-btn running';
+  gpsBadge.textContent = 'GPS: ON';
+  gpsBadge.style.color = 'var(--green)';
+  statusDot.className = 'status-dot tracking';
+  statusText.textContent = 'Mengambil lokasi...';
+  coordsBar.style.display = 'flex';
+  radarWrap.classList.add('active');
+
+  watchId = navigator.geolocation.watchPosition(onPos, onErr, {
+    enableHighAccuracy: true,
+    maximumAge: 3000,
+    timeout: 10000,
+  });
+}
+
+function stopTracking() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  isTracking = false;
+  startBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg> Mulai Pantau`;
+  startBtn.className = 'start-btn idle';
+  gpsBadge.textContent = 'GPS: OFF';
+  gpsBadge.style.color = '';
+  statusDot.className = 'status-dot';
+  statusText.textContent = 'Pantauan dihentikan.';
+  statusAcc.textContent = '';
+  coordsBar.style.display = 'none';
+  radarWrap.classList.remove('active');
+  resetRadar();
+}
+
+function onPos(pos) {
+  const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
+  chipLat.textContent = 'lat: ' + lat.toFixed(5);
+  chipLng.textContent = 'lng: ' + lng.toFixed(5);
+  chipAcc.textContent = 'acc: ±' + Math.round(acc) + 'm';
+  gpsBadge.textContent = 'GPS: ±' + Math.round(acc) + 'm';
+
+  const dist = haversine(lat, lng, selectedStation.lat, selectedStation.lng);
+  updateUI(dist, acc);
+
+  if (dist <= threshold && !alarmFired) {
+    triggerAlarm();
+  }
+}
+
+function onErr(e) {
+  statusText.innerHTML = '<b>GPS gagal.</b> Pastikan izin lokasi diaktifkan.';
+  statusDot.className = 'status-dot';
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function updateUI(dist, acc) {
+  const km = dist;
+  let label, unit, cls, dotCls;
+
+  if (km >= 1) {
+    label = km.toFixed(1);
+    unit = 'kilometer lagi';
+  } else {
+    label = Math.round(km * 1000).toString();
+    unit = 'meter lagi';
+  }
+
+  if (km > threshold * 3) {
+    cls = '';
+    dotCls = 'status-dot tracking';
+    statusText.innerHTML = `Masih jauh · ${km.toFixed(1)} km ke <b>${selectedStation.name}</b>`;
+  } else if (km > threshold) {
+    cls = 'near';
+    dotCls = 'status-dot near';
+    statusText.innerHTML = `Mendekati · ${km.toFixed(1)} km ke <b>${selectedStation.name}</b>`;
+  } else {
+    cls = 'alarm';
+    dotCls = 'status-dot alarm';
+    statusText.innerHTML = `Hampir sampai! · <b>${selectedStation.name}</b>`;
+  }
+
+  distNumber.textContent = label;
+  distUnit.textContent = unit;
+  distNumber.className = 'dist-number ' + cls;
+  statusDot.className = dotCls;
+  statusAcc.textContent = acc ? '±' + Math.round(acc) + 'm' : '';
+
+  updateRadar(km);
+}
+
+function updateRadar(km) {
+  const maxDist = 50;
+  const ratio = Math.min(km / maxDist, 1);
+  const rings = [document.getElementById('ring1'), document.getElementById('ring2'), document.getElementById('ring3'), document.getElementById('ring4')];
+  const thresholds = [1, 0.65, 0.35, 0.15];
+
+  rings.forEach((r, i) => {
+    if (ratio <= thresholds[i]) {
+      r.style.borderColor = 'rgba(255,90,31,0.25)';
+    } else {
+      r.style.borderColor = 'var(--border)';
+    }
+  });
+
+  if (km <= threshold) {
+    radarCenter.style.borderColor = 'var(--accent)';
+    radarCenter.style.background = 'rgba(255,90,31,0.1)';
+    radarCenter.querySelector('svg').style.color = 'var(--accent)';
+  } else if (km <= threshold * 3) {
+    radarCenter.style.borderColor = 'var(--yellow)';
+    radarCenter.style.background = 'rgba(245,200,66,0.08)';
+    radarCenter.querySelector('svg').style.color = 'var(--yellow)';
+  } else {
+    radarCenter.style.borderColor = 'var(--border2)';
+    radarCenter.style.background = 'var(--surface2)';
+    radarCenter.querySelector('svg').style.color = 'var(--muted)';
+  }
+}
+
+function resetRadar() {
+  ['ring1','ring2','ring3','ring4'].forEach(id => {
+    document.getElementById(id).style.borderColor = 'var(--border)';
+  });
+  radarCenter.style.borderColor = 'var(--border2)';
+  radarCenter.style.background = 'var(--surface2)';
+  radarCenter.querySelector('svg').style.color = 'var(--muted)';
+  distNumber.textContent = '—';
+  distUnit.textContent = 'pilih tujuan';
+  distNumber.className = 'dist-number';
+}
+
+let beepInterval = null;
+function triggerAlarm() {
+  alarmFired = true;
+  alarmOverlay.classList.add('show');
+  if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+  startBeep();
+}
+
+function startBeep() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let count = 0;
+    beepInterval = setInterval(() => {
+      if (count++ > 20 || !alarmOverlay.classList.contains('show')) { clearInterval(beepInterval); return; }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.value = count % 2 === 0 ? 880 : 660;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+    }, 400);
+  } catch(e) {}
+}
+
+function stopBeep() {
+  if (beepInterval) clearInterval(beepInterval);
+  if (audioCtx) audioCtx.close().catch(() => {});
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.station-card')) {
+    stationList.classList.remove('open');
+  }
+});
+
+renderList('');
+</script>
+</body>
+</html>
